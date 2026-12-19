@@ -38,6 +38,7 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .c.n{background:var(--night)}
 .c.now{border:1.5px solid var(--nowe);box-shadow:0 4px 9px var(--nows)}
 .nw{color:var(--ink);font-weight:600}
+.mfl{display:block;width:max-content;margin:4px auto 10px;padding:10px 16px;border-radius:20px;background:var(--chip);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .past .c,.past .q{opacity:.45}
 .f{position:absolute;left:0;right:0;bottom:0;background:var(--water);clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)}
 .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:6px 0}
@@ -165,7 +166,7 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const DEFAULT_PLACE = { name: "Boulogne-Billancourt", lat: 48.8397, lon: 2.2399, dept: "92" };
+const DEFAULT_PLACE = { name: "Boulogne-Billancourt", lat: 48.8397, lon: 2.2399, dept: "92", cp: "92100" };
 const KEYK = "meteo-cle-vigilance";
 const BOOT = { place: (LS.get("meteo-lieu", {}).place) || DEFAULT_PLACE, data: null, at: Date.now(), settings: LS.get("meteo-reglages", null), vig: { status: "nokey", data: null }, keys: { vigilance: !!LS.get(KEYK, "") } };
 {
@@ -193,11 +194,13 @@ function vigStatus() {
 let keys = BOOT.keys || {};
 const APIS = [
   ["vigilance", "Bulletin Vigilance", "Bandeau de vigilance et notifications", true],
-  ["piaf", "Prévision Immédiate Précipitations", "Pluie à 5 minutes dans l'heure (PIAF)", true]
+  ["piaf", "Prévision Immédiate Précipitations", "Pluie à 5 minutes dans l'heure (PIAF)", true],
+  ["obs", "Données d'observation", "Température mesurée près de chez toi", true]
 ];
 function apiStatus(a) {
   if (a[0] === "vigilance") return vigStatus();
   if (a[0] === "piaf") return piafStatus();
+  if (a[0] === "obs") return obsStatus();
   return keys[a[0]] ? "Clé enregistrée" : "Aucune clé";
 }
 window.setKeys = k => { keys = k; renderSettings(); };
@@ -293,9 +296,11 @@ function prepare() {
     if (!g || g.d !== d) days.push(g = { d, h: [] });
     g.h.push(o);
   }
-  return { nowIso, nowKey: nowIso.slice(0, 13), endIso: new Date(Date.now() + off + 6 * 3600e3).toISOString().slice(0, 16), tmap, qmap, days };
+  return { off, nowIso, nowKey: nowIso.slice(0, 13), endIso: new Date(Date.now() + off + 6 * 3600e3).toISOString().slice(0, 16), tmap, qmap, days };
 }
 
+const slug = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const mfUrl = () => place.cp ? "https://meteofrance.com/previsions-meteo-france/" + slug(place.name) + "/" + place.cp : "https://meteofrance.com/";
 function rainHour() {
   const n = ctx.nowIso, mins = +n.slice(14, 16) - (+n.slice(14, 16) % 5);
   const t0 = Date.parse(n.slice(0, 13) + ":" + String(mins).padStart(2, "0") + ":00Z");
@@ -358,11 +363,21 @@ function col(o, withBar) {
   const hr = +o.t.slice(11, 13), now = o.t.slice(0, 13) === ctx.nowKey, past = o.t.slice(0, 13) < ctx.nowKey;
   const pp = o.precipitation_probability, pr = o.precipitation || 0;
   const fill = pp != null ? pp : (pr > 0 ? Math.min(100, 30 + pr * 30) : 0);
-  const a = S.rows.filter(r => r[1]).map(r => cell(r[0], o)).join("");
+  let oo = o;
+  if (withBar) {
+    const s0 = Date.parse(o.t + ":00Z") - ctx.off, wc = o.weather_code;
+    const pr = window.piafRain ? window.piafRain(s0, s0 + 36e5) : null;
+    const wet = (wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82);
+    if (pr != null && pr < 0.2 && wet) oo = Object.assign({}, oo, { weather_code: 3 });
+    else if (pr != null && pr >= 0.2 && !wet && wc < 71) oo = Object.assign({}, oo, { weather_code: pr >= 2.5 ? 63 : 61 });
+    const ot = now && window.obsTemp ? window.obsTemp() : null;
+    if (ot != null) oo = Object.assign({}, oo, { temperature_2m: ot });
+  }
+  const a = S.rows.filter(r => r[1]).map(r => cell(r[0], oo)).join("");
   return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
     '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
-    '<div class="face a">' + a + '</div><div class="face b">' + verso(o) + '</div></div></div>';
+    '<div class="face a">' + a + '</div><div class="face b">' + verso(oo) + '</div></div></div>';
 }
 function header(g, idx) {
   const ts = g.h.map(o => o.temperature_2m), lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts));
@@ -377,7 +392,7 @@ function render() {
   $("info").textContent = "Prévisions Météo-France (AROME HD 1,5 km puis ARPEGE), complétées par ECMWF au-delà de 4 jours. Mises à jour à " + new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
   ctx = prepare();
   if (!ctx) { $("app").innerHTML = '<div class="msg">Prévisions indisponibles. Vérifie la connexion puis touche Actualiser dans les réglages.</div>'; renderPreview(); return; }
-  $("app").innerHTML = vigBanner() + ctx.days.map((g, idx) => '<section>' + header(g, idx) + '<div class="row">' + g.h.map(o => col(o, true)).join("") + '</div>' + (idx === 0 ? rainHour() : '') + '</section>').join("");
+  $("app").innerHTML = vigBanner() + ctx.days.map((g, idx) => '<section>' + header(g, idx) + '<div class="row">' + g.h.map(o => col(o, true)).join("") + '</div>' + (idx === 0 ? rainHour() : '') + '</section>').join("") + (window.MF_LINK ? '<a class="mfl" href="' + esc(mfUrl()) + '" target="_blank" rel="noopener">Comparer avec Météo-France ↗</a>' : '');
   document.querySelectorAll("#app .row").forEach((r, i) => {
     const target = r.querySelector(i === 0 ? "[data-now]" : '[data-h="' + S.start + '"]') || r.firstElementChild;
     if (target) r.scrollLeft = target.offsetLeft - r.firstElementChild.offsetLeft;
@@ -403,11 +418,12 @@ async function load() {
   render();
   fetchVig();
   fetchPiaf();
+  fetchObs();
 }
 async function deptOf(lat, lon) {
   try {
-    const j = await (await fetch("https://geo.api.gouv.fr/communes?lat=" + lat.toFixed(4) + "&lon=" + lon.toFixed(4) + "&fields=nom,codeDepartement&format=json")).json();
-    return j && j[0] ? { dept: j[0].codeDepartement, nom: j[0].nom } : null;
+    const j = await (await fetch("https://geo.api.gouv.fr/communes?lat=" + lat.toFixed(4) + "&lon=" + lon.toFixed(4) + "&fields=nom,codeDepartement,codesPostaux&format=json")).json();
+    return j && j[0] ? { dept: j[0].codeDepartement, nom: j[0].nom, cp: (j[0].codesPostaux || [])[0] } : null;
   } catch (e) { return null; }
 }
 function locate() {
@@ -415,7 +431,7 @@ function locate() {
     if (!navigator.geolocation) return res(null);
     navigator.geolocation.getCurrentPosition(async p => {
       const lat = p.coords.latitude, lon = p.coords.longitude, d = await deptOf(lat, lon);
-      res({ name: (d && d.nom) || "Ma position", lat, lon, gps: true, dept: d && d.dept });
+      res({ name: (d && d.nom) || "Ma position", lat, lon, gps: true, dept: d && d.dept, cp: d && d.cp });
     }, () => res(null), { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
   });
 }
@@ -439,7 +455,7 @@ async function fetchVig() {
 function handle(m) {
   if (m.action === "city") {
     LS.set("meteo-lieu", { mode: "city", place: m.place });
-    deptOf(m.place.lat, m.place.lon).then(d => { if (d) { m.place.dept = d.dept; LS.set("meteo-lieu", { mode: "city", place: m.place }); setDept(d.dept); } });
+    deptOf(m.place.lat, m.place.lon).then(d => { if (d) { m.place.dept = d.dept; m.place.cp = d.cp; LS.set("meteo-lieu", { mode: "city", place: m.place }); setDept(d.dept); } });
   }
   if (m.action === "gps") {
     LS.set("meteo-lieu", { mode: "gps" });
@@ -447,10 +463,10 @@ function handle(m) {
   }
   if (m.action === "key") openKey(m.id || "vigilance");
 }
-const KEYS = { vigilance: KEYK, piaf: "meteo-cle-piaf" }, KNAME = { vigilance: "Bulletin Vigilance", piaf: "Prévision Immédiate Précipitations" };
+const KEYS = { vigilance: KEYK, piaf: "meteo-cle-piaf", obs: "meteo-cle-obs" }, KNAME = { vigilance: "Bulletin Vigilance", piaf: "Prévision Immédiate Précipitations", obs: "Données d'observation" };
 let keyId = "vigilance";
 function openKey(id) { keyId = id; $("kdt").textContent = "Clé « " + KNAME[id] + " »"; $("kin").value = ""; $("kd").classList.add("on"); setTimeout(() => $("kin").focus(), 50); }
-const afterKey = () => { if (keyId === "piaf") fetchPiaf(true); else fetchVig(); renderSettings(); };
+const afterKey = () => { if (keyId === "piaf") fetchPiaf(true); else if (keyId === "obs") { LS.del("meteo-stations"); fetchObs(true); } else fetchVig(); renderSettings(); };
 
 let piaf = { status: LS.get("meteo-cle-piaf", "") ? "wait" : "nokey", vals: {}, run: 0, at: 0 };
 window.piafReady = () => piaf.status === "ok";
@@ -513,7 +529,7 @@ async function fetchPiaf(force) {
   }
   finishP();
 }
-window.extraRefresh = () => Promise.all([fetchVig(), fetchPiaf(true)]);
+window.extraRefresh = () => Promise.all([fetchVig(), fetchPiaf(true), fetchObs(true)]);
 function finishP() { render(); if ($("sheet").classList.contains("on")) renderSettings(); }
 
 async function inflate(bytes) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
@@ -584,6 +600,90 @@ async function parseTiff(buf) {
     return { w, h, v: out };
   } catch (e) { throw new Error("format"); }
 }
+window.MF_LINK = true;
+window.piafRain = (a, b) => {
+  if (piaf.status !== "ok") return null;
+  const ks = Object.keys(piaf.vals).map(Number).filter(t => t > a && t <= b);
+  if (ks.length < 6) return null;
+  return Math.max(...ks.map(t => piaf.vals[t]));
+};
+
+let obs = { status: LS.get("meteo-cle-obs", "") ? "wait" : "nokey" };
+window.obsTemp = () => (obs.status === "ok" && Date.now() - obs.time < 45 * 60000 ? obs.t : null);
+const OBASES = ["https://public-api.meteofrance.fr/public/DPObs/v1", "https://api.meteofrance.fr/public/DPObs/v1"];
+let obase = 0;
+async function oget(path, key) {
+  let err = null;
+  for (let k = 0; k < OBASES.length; k++) {
+    const i = (obase + k) % OBASES.length;
+    try {
+      const r = await fetch(OBASES[i] + path, { headers: { apikey: key } });
+      if (r.status >= 500 && k < OBASES.length - 1) { err = new Error("http " + r.status); continue; }
+      obase = i;
+      return r;
+    } catch (e) { err = e; }
+  }
+  throw err;
+}
+async function stationsList(key) {
+  const c = LS.get("meteo-stations", null);
+  if (c && c.list && c.list.length && Date.now() - c.at < 30 * 864e5) return c.list;
+  const r = await oget("/liste-stations", key);
+  if (r.status === 401 || r.status === 403) throw new Error("badkey");
+  if (!r.ok) throw new Error("stations " + r.status);
+  const txt = await r.text();
+  let list = [];
+  try {
+    const j = JSON.parse(txt), arr = Array.isArray(j) ? j : (j.stations || j.features || []);
+    list = arr.map(s => { const p = s.properties || s; return { id: String(p.Id_station || p.id_station || p.id || ""), n: p.Nom_usuel || p.nom_usuel || p.nom || "", la: +(p.Latitude || p.latitude || p.lat), lo: +(p.Longitude || p.longitude || p.lon) }; });
+  } catch (e) {
+    const lines = txt.trim().split(/\r?\n/), sep = lines[0].includes(";") ? ";" : ",";
+    const hd = lines[0].split(sep).map(x => x.trim().toLowerCase()), ix = k => hd.findIndex(h => h.includes(k));
+    const iid = ix("id_station") >= 0 ? ix("id_station") : 0, inm = ix("nom"), ila = ix("lat"), ilo = ix("lon");
+    list = lines.slice(1).map(l => l.split(sep)).map(c => ({ id: (c[iid] || "").trim(), n: (c[inm] || "").trim(), la: parseFloat(c[ila]), lo: parseFloat(c[ilo]) }));
+  }
+  list = list.filter(s => s.id && isFinite(s.la) && isFinite(s.lo));
+  if (!list.length) throw new Error("format");
+  LS.set("meteo-stations", { at: Date.now(), list });
+  return list;
+}
+const kmBetween = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+function obsStatus() {
+  const s = obs.status;
+  if (s === "ok") { const d = new Date(obs.time); return "Active · " + obs.name + " (" + obs.dist.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " km), " + d.getHours() + "h" + String(d.getMinutes()).padStart(2, "0"); }
+  return s === "nokey" ? "Aucune clé : touche pour l'ajouter" : s === "wait" ? "Chargement…" : s === "badkey" ? "Clé refusée : touche pour la changer" :
+    s === "cors" ? "Météo-France refuse les appels depuis la web-app" : s === "nostation" ? "Aucune station proche avec une mesure récente" :
+    s === "format" ? "Réponse reçue mais format non reconnu" : "Erreur : " + (obs.err || "inconnue");
+}
+async function fetchObs(force) {
+  const key = LS.get("meteo-cle-obs", "");
+  if (!key) { obs = { status: "nokey" }; return finishP(); }
+  if (!force && obs.status === "ok" && Date.now() - obs.at < 6 * 60000) return;
+  try {
+    const list = await stationsList(key);
+    const near = list.map(s => Object.assign({ d: kmBetween(place.lat, place.lon, s.la, s.lo) }, s)).filter(s => s.d < 25).sort((a, b) => a.d - b.d).slice(0, 4);
+    let got = null;
+    for (const st of near) {
+      const r = await oget("/station/infrahoraire-6m?id_station=" + encodeURIComponent(st.id) + "&format=json", key);
+      if (r.status === 401 || r.status === 403) throw new Error("badkey");
+      if (!r.ok) continue;
+      let j; try { j = await r.json(); } catch (e) { continue; }
+      const arr = (Array.isArray(j) ? j : [j]).filter(x => x && x.t != null && x.t !== "");
+      if (!arr.length) continue;
+      arr.sort((a, b) => Date.parse(a.validity_time) - Date.parse(b.validity_time));
+      const last = arr[arr.length - 1], tv = +last.t, time = Date.parse(last.validity_time);
+      if (!isFinite(tv) || !isFinite(time) || Date.now() - time > 45 * 60000) continue;
+      got = { status: "ok", t: tv > 150 ? tv - 273.15 : tv, time, name: st.n || st.id, dist: st.d, at: Date.now() };
+      break;
+    }
+    obs = got || { status: "nostation" };
+  } catch (e) {
+    const m = String((e && e.message) || e);
+    obs = { status: m === "badkey" ? "badkey" : m === "format" ? "format" : e instanceof TypeError ? "cors" : "error", err: m.slice(0, 60) };
+  }
+  finishP();
+}
+
 const closeKey = () => $("kd").classList.remove("on");
 window.setPlace = p => { place = p; closeSheet(); load(); };
 
@@ -591,7 +691,7 @@ const check = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true
 const grip = '<svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M2 2h18M2 7h18M2 12h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 function renderSettings() {
   $("apis").innerHTML = APIS.map(a => {
-    const on = a[0] === "vigilance" ? vig.status === "ok" : a[0] === "piaf" ? piaf.status === "ok" : !!keys[a[0]];
+    const on = a[0] === "vigilance" ? vig.status === "ok" : a[0] === "piaf" ? piaf.status === "ok" : a[0] === "obs" ? obs.status === "ok" : !!keys[a[0]];
     return '<button class="it' + (on ? ' on' : '') + '" data-api="' + a[0] + '"><span class="ck">' + check + '</span><span class="nm">' + a[1] + '<small>' + a[2] + '</small><small>' + esc(apiStatus(a)) + '</small></span></button>';
   }).join("");
   $("themes").innerHTML = THEMES.map(t => '<button class="sw' + (S.theme === t[0] ? ' on' : '') + '" data-th="' + t[0] + '" aria-pressed="' + (S.theme === t[0]) + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>').join("");
