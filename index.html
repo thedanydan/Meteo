@@ -58,6 +58,7 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .kv{display:flex;align-items:center;gap:8px}
 .kl{flex:1;font-size:15px;color:var(--soft)}
 .kc{font-size:15px;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.rp{display:inline-flex;align-items:center;gap:3px}.rp svg{opacity:.75}.rp.w{color:#8fd0ff;font-weight:700}
 .pers{display:flex;gap:6px;margin-top:14px;justify-content:center}
 .kc .gst{background:#d93a2b;color:#fff;border-radius:6px;padding:2px 6px;margin:-2px -4px}
 .pers button{flex:0 1 auto;min-width:70px;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--edge);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0 10px}
@@ -243,12 +244,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const send = m => handle(m);
 const VARS = ["temperature_2m","precipitation","precipitation_probability","weather_code","wind_speed_10m","wind_gusts_10m","wind_direction_10m","is_day","relative_humidity_2m","uv_index","apparent_temperature"];
 const ORDER = ["meteofrance_seamless","ecmwf_ifs025","best_match",""];
-const ROWS = { temp: ["Température", 22], feel: ["Température ressentie", 16], icon: ["Icône", 27], wind: ["Vent", 18], hum: ["Humidité", 16], uv: ["UV", 16], delta: ["Écart avec la veille", 16] };
+const ROWS = { temp: ["Température", 22], feel: ["Température ressentie", 16], icon: ["Icône", 27], pp: ["Risque de pluie", 16], wind: ["Vent", 18], hum: ["Humidité", 16], uv: ["UV", 16], delta: ["Écart avec la veille", 16] };
 const THEMES = [["ardoise","Ardoise","linear-gradient(#66779a,#2a3345)"],["sombre","Sombre","linear-gradient(#1b1e25,#05060a)"],["ocean","Océan","linear-gradient(#2f63c4,#132657)"],["ciel","Ciel","linear-gradient(#5aa0e6,#25579a)"],["crepuscule","Crépuscule","linear-gradient(#7a5f8f,#271f3b)"],["foret","Forêt","linear-gradient(#4f7564,#1a2b24)"],["clair","Clair","linear-gradient(#f1f4f9,#d9e1ec)"]];
-const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["feel",1],["icon",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"], bike: [1] };
+const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["feel",1],["icon",1],["pp",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"], bike: [1] };
 let S = Object.assign({}, DEF, BOOT.settings || {});
 if (!BOOT.settings) { try { const l = JSON.parse(localStorage.getItem("meteo-reglages")); if (l) S = Object.assign({}, DEF, l); } catch (e) {} }
 if (!S.rows.some(r => r[0] === "feel")) S.rows.splice(Math.max(0, S.rows.findIndex(r => r[0] === "temp")) + 1, 0, ["feel", 1]);
+if (!S.rows.some(r => r[0] === "pp")) S.rows.splice(S.rows.findIndex(r => r[0] === "icon") + 1, 0, ["pp", 1]);
 for (const k of Object.keys(ROWS)) if (!S.rows.some(r => r[0] === k)) S.rows.push([k, 0]);
 const saveS = () => { send({ action: "settings", settings: S }); try { localStorage.setItem("meteo-reglages", JSON.stringify(S)); } catch (e) {} };
 
@@ -374,6 +376,7 @@ function cell(k, o) {
   if (k === "feel") return '<span class="s fl">' + (o.apparent_temperature != null ? 'ress. ' + Math.round(o.apparent_temperature) + '°' : '–') + '</span>';
   if (k === "icon") return icon(o.weather_code, o.is_day !== 0);
   if (k === "wind") return arrow(o.wind_direction_10m);
+  if (k === "pp") { const v = o.precipitation_probability; return '<span class="s rp' + (v != null && v >= 30 ? ' w' : '') + '"><svg width="9" height="11" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0.5C5 0.5 1 5.2 1 7.8a4 4 0 0 0 8 0C9 5.2 5 0.5 5 0.5z" fill="currentColor"/></svg>' + (v != null ? Math.round(v) + ' %' : '–') + '</span>'; }
   if (k === "hum") return '<span class="s">' + (o.relative_humidity_2m != null ? Math.round(o.relative_humidity_2m) + ' %' : '–') + '</span>';
   if (k === "uv") return '<span class="s">UV ' + (o.uv_index != null ? Math.round(o.uv_index) : '–') + '</span>';
   if (k === "delta") {
@@ -471,7 +474,7 @@ function days15() {
     return '<button class="dc' + (i === selDay ? ' on' : '') + '" data-d="' + i + '" aria-pressed="' + (i === selDay) + '"><span class="dcn">' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</span>' + icon(modeCode(((ctx.days.find(g => g.d === d.t) || { h: [] }).h).filter(o => { const h = +o.t.slice(11, 13); return h >= 7 && h <= 19; })) ?? d.code ?? 3, true) +
       '<span class="dct"><b class="lo">' + Math.round(d.lo) + '°</b> | <b class="hi">' + Math.round(d.hi) + '°</b></span></button>';
   }).join("") + '</div>';
-  return detail + strip + '<p class="info" style="padding:0 22px">Jours 1 à 4 : Météo-France (AROME, ARPEGE). Au-delà : ECMWF, à prendre comme une tendance après 7 jours.</p>';
+  return detail + strip + '<p class="info" style="padding:0 22px">Jours 1 à 4 : Météo-France (AROME, ARPEGE). Au-delà : ECMWF, à prendre comme une tendance après 7 jours.</p>' + (window.MF_LINK ? '<a class="mfl" href="' + esc(mfUrl()) + '" target="_blank" rel="noopener">Comparer avec Météo-France ↗</a>' : '');
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-v]");
