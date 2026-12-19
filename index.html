@@ -75,9 +75,11 @@ section.alt .b{display:flex}
 .msg{padding:120px 30px;text-align:center;color:var(--soft);font-size:17px}
 .pill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:center;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--edge);border-radius:24px;height:44px;max-width:86vw}
 .pill button{background:none;border:0;color:var(--ink);font:inherit;height:44px}
-#city{font-size:16px;font-weight:600;padding:0 12px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66vw}
+#city{font-size:16px;font-weight:600;padding:0 12px 0 18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
 .sep{width:1px;height:22px;background:var(--edge)}
-#gear{width:46px;display:flex;align-items:center;justify-content:center}
+#gear,#rf{width:46px;display:flex;align-items:center;justify-content:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+#rf.spin svg{animation:sp .8s linear infinite}
 #gear svg{fill:var(--ink)}
 </style>
 <style>
@@ -133,7 +135,7 @@ select{font:inherit;font-size:16px;color:var(--soft);background:none;border:0;-w
 .kd button.dl{color:#ff8a80}
 </style></head><body>
 <main id="app"><div class="msg">Chargement des prévisions…</div></main>
-<div class="pill"><button id="city" aria-label="Changer de lieu">…</button><div class="sep"></div><button id="gear" aria-label="Réglages"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
+<div class="pill"><button id="city" aria-label="Changer de lieu">…</button><div class="sep"></div><button id="rf" aria-label="Actualiser les prévisions"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><div class="sep"></div><button id="gear" aria-label="Réglages"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel">
 <div class="phd" id="phd"><div class="grip"></div><div class="prow"><span>Réglages</span><button id="pclose">OK</button></div></div>
 <div class="sec"><p class="cap">LIEU</p>
@@ -511,6 +513,7 @@ async function fetchPiaf(force) {
   }
   finishP();
 }
+window.extraRefresh = () => Promise.all([fetchVig(), fetchPiaf(true)]);
 function finishP() { render(); if ($("sheet").classList.contains("on")) renderSettings(); }
 
 async function inflate(bytes) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); }
@@ -659,6 +662,12 @@ $("phd").addEventListener("touchend", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 $("city").onclick = () => { openSheet(); setTimeout(() => $("q").focus(), 60); };
 $("gear").onclick = openSheet;
+$("rf").onclick = async () => {
+  const b = $("rf");
+  if (b.classList.contains("spin")) return;
+  b.classList.add("spin");
+  try { await load(); if (window.extraRefresh) await window.extraRefresh(); } finally { b.classList.remove("spin"); }
+};
 sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
 $("refresh").onclick = () => { closeSheet(); load(); };
 $("apis").addEventListener("click", e => {
