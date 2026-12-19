@@ -44,6 +44,7 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .ar{width:18px;height:18px}
 .s{font-size:13px;font-weight:600;color:var(--soft);line-height:16px}
 .u{font-size:12px;color:var(--soft);font-weight:500}
+.fl{font-size:12px;white-space:nowrap}
 .up{color:var(--warm)}.dn{color:var(--cool)}
 .b{display:none}
 section.alt .a{display:none}
@@ -194,13 +195,14 @@ window.setDept = d => { place.dept = d; render(); renderSettings(); };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const send = m => handle(m);
-const VARS = ["temperature_2m","precipitation","precipitation_probability","weather_code","wind_speed_10m","wind_gusts_10m","wind_direction_10m","is_day","relative_humidity_2m","uv_index"];
+const VARS = ["temperature_2m","precipitation","precipitation_probability","weather_code","wind_speed_10m","wind_gusts_10m","wind_direction_10m","is_day","relative_humidity_2m","uv_index","apparent_temperature"];
 const ORDER = ["meteofrance_seamless","ecmwf_ifs025","best_match",""];
-const ROWS = { temp: ["Température", 22], icon: ["Icône", 27], wind: ["Vent", 18], hum: ["Humidité", 16], uv: ["UV", 16], delta: ["Écart avec la veille", 16] };
+const ROWS = { temp: ["Température", 22], feel: ["Température ressentie", 16], icon: ["Icône", 27], wind: ["Vent", 18], hum: ["Humidité", 16], uv: ["UV", 16], delta: ["Écart avec la veille", 16] };
 const THEMES = [["ardoise","Ardoise","linear-gradient(#66779a,#2a3345)"],["sombre","Sombre","linear-gradient(#1b1e25,#05060a)"],["ocean","Océan","linear-gradient(#2f63c4,#132657)"],["ciel","Ciel","linear-gradient(#5aa0e6,#25579a)"],["crepuscule","Crépuscule","linear-gradient(#7a5f8f,#271f3b)"],["foret","Forêt","linear-gradient(#4f7564,#1a2b24)"],["clair","Clair","linear-gradient(#f1f4f9,#d9e1ec)"]];
-const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["icon",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"] };
+const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["feel",1],["icon",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"] };
 let S = Object.assign({}, DEF, BOOT.settings || {});
 if (!BOOT.settings) { try { const l = JSON.parse(localStorage.getItem("meteo-reglages")); if (l) S = Object.assign({}, DEF, l); } catch (e) {} }
+if (!S.rows.some(r => r[0] === "feel")) S.rows.splice(Math.max(0, S.rows.findIndex(r => r[0] === "temp")) + 1, 0, ["feel", 1]);
 for (const k of Object.keys(ROWS)) if (!S.rows.some(r => r[0] === k)) S.rows.push([k, 0]);
 const saveS = () => { send({ action: "settings", settings: S }); try { localStorage.setItem("meteo-reglages", JSON.stringify(S)); } catch (e) {} };
 
@@ -309,6 +311,7 @@ function rainHour() {
 
 function cell(k, o) {
   if (k === "temp") return '<span class="t">' + Math.round(o.temperature_2m) + '°</span>';
+  if (k === "feel") return '<span class="s fl">' + (o.apparent_temperature != null ? 'ress. ' + Math.round(o.apparent_temperature) + '°' : '–') + '</span>';
   if (k === "icon") return icon(o.weather_code, o.is_day !== 0);
   if (k === "wind") return arrow(o.wind_direction_10m);
   if (k === "hum") return '<span class="s">' + (o.relative_humidity_2m != null ? Math.round(o.relative_humidity_2m) + ' %' : '–') + '</span>';
@@ -335,7 +338,7 @@ function col(o, withBar) {
   const pp = o.precipitation_probability, pr = o.precipitation || 0;
   const fill = pp != null ? pp : (pr > 0 ? Math.min(100, 30 + pr * 30) : 0);
   const a = S.rows.filter(r => r[1]).map(r => cell(r[0], o)).join("");
-  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<b></b>' : hr) + '</div>' +
+  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<b></b>' : hr + ' h') + '</div>' +
     '<div class="c' + (o.is_day === 0 ? ' n' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
     '<div class="face a">' + a + '</div><div class="face b">' + verso(o) + '</div></div></div>';
