@@ -13,29 +13,31 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--bg:linear-gradient(180deg,#66779a 0%,#4a5875 40%,#2a3345 75%,#1f2633 100%);--ink:#fff;--soft:rgba(255,255,255,.62);--card:rgba(255,255,255,.13);--edge:rgba(255,255,255,.16);--night:rgba(10,16,28,.42);--water:rgba(125,185,235,.55);--cloud:#cfd6e2;--line:#dfe5ee;--l0:rgba(255,255,255,.16);--cut:#3a4558;--warm:#ffb08a;--cool:#9fd0ff;--glass:rgba(70,84,110,.72);--panel:#2b3446;--chip:rgba(255,255,255,.12);--acc:#8fd3ff}
+:root{--bg:linear-gradient(180deg,#66779a 0%,#4a5875 40%,#2a3345 75%,#1f2633 100%);--ink:#fff;--soft:rgba(255,255,255,.62);--card:rgba(255,255,255,.13);--edge:rgba(255,255,255,.16);--night:rgba(10,16,28,.42);--water:rgba(125,185,235,.55);--cloud:#cfd6e2;--line:#dfe5ee;--l0:rgba(255,255,255,.16);--cut:#3a4558;--warm:#ffb08a;--cool:#9fd0ff;--glass:rgba(70,84,110,.72);--nowe:rgba(255,255,255,.85);--nows:rgba(0,0,0,.3);--panel:#2b3446;--chip:rgba(255,255,255,.12);--acc:#8fd3ff}
 body[data-t=sombre]{--bg:linear-gradient(180deg,#1b1e25 0%,#0d0f14 60%,#05060a 100%);--card:rgba(255,255,255,.08);--edge:rgba(255,255,255,.1);--night:rgba(0,0,0,.55);--glass:rgba(40,44,54,.78);--panel:#16191f;--cut:#22262e;--water:rgba(110,165,220,.45)}
 body[data-t=ocean]{--bg:linear-gradient(180deg,#2f63c4 0%,#24499a 45%,#1a3270 80%,#132657 100%);--card:rgba(255,255,255,.14);--night:rgba(8,18,50,.45);--glass:rgba(40,70,150,.75);--panel:#1d3576;--cut:#24448f}
 body[data-t=crepuscule]{--bg:linear-gradient(180deg,#7a5f8f 0%,#5a4775 40%,#382c52 75%,#271f3b 100%);--night:rgba(20,10,35,.45);--glass:rgba(90,70,120,.75);--panel:#3a2e55;--cut:#4a3b66;--water:rgba(150,180,240,.5)}
 body[data-t=foret]{--bg:linear-gradient(180deg,#4f7564 0%,#3a5c4d 40%,#253d33 75%,#1a2b24 100%);--night:rgba(8,20,14,.45);--glass:rgba(55,85,72,.78);--panel:#24392f;--cut:#33503f}
 body[data-t=ciel]{--bg:linear-gradient(180deg,#5aa0e6 0%,#3f84d0 45%,#2f68b2 80%,#25579a 100%);--card:rgba(255,255,255,.18);--edge:rgba(255,255,255,.24);--night:rgba(10,30,70,.4);--glass:rgba(45,100,175,.75);--panel:#2a5ea3;--cut:#3b78c4;--water:rgba(200,230,255,.5)}
-body[data-t=clair]{--bg:linear-gradient(180deg,#f1f4f9 0%,#e5ebf3 60%,#d9e1ec 100%);--ink:#17202c;--soft:#5a6474;--card:rgba(255,255,255,.8);--edge:rgba(20,30,50,.09);--night:#cdd5e2;--water:rgba(60,130,210,.3);--cloud:#9aa7ba;--line:#3d4a5e;--l0:rgba(20,30,50,.08);--cut:#e5ebf3;--warm:#c2410c;--cool:#1d5fb8;--glass:rgba(255,255,255,.82);--panel:#f6f8fb;--chip:rgba(20,30,50,.07);--acc:#2a7de1}
+body[data-t=clair]{--bg:linear-gradient(180deg,#f1f4f9 0%,#e5ebf3 60%,#d9e1ec 100%);--ink:#17202c;--soft:#5a6474;--card:rgba(255,255,255,.8);--edge:rgba(20,30,50,.09);--night:#cdd5e2;--water:rgba(60,130,210,.3);--cloud:#9aa7ba;--line:#3d4a5e;--l0:rgba(20,30,50,.08);--cut:#e5ebf3;--warm:#c2410c;--cool:#1d5fb8;--glass:rgba(255,255,255,.82);--panel:#f6f8fb;--chip:rgba(20,30,50,.07);--acc:#2a7de1;--nowe:rgba(20,30,50,.55);--nows:rgba(20,30,50,.18)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:#1f2633}
 body{margin:0;min-height:100vh;background:var(--bg);background-attachment:fixed;color:var(--ink);font-family:-apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 84px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .cl{fill:var(--cloud)}.ln{stroke:var(--line)}
-section{margin:0 0 24px}
+section{margin:0 0 16px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 22px;margin-bottom:6px;min-height:30px}
 h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .mm{background:var(--chip);border-radius:16px;padding:4px 11px;font-size:15px;font-weight:600;white-space:nowrap;margin-left:auto}
-.row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:22px;padding:0 22px 4px;scrollbar-width:none}
+.row{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:22px;padding:0 22px 12px;scrollbar-width:none}
 .row::-webkit-scrollbar{display:none}
 .col{flex:none;width:calc((100vw - 84px) / 6);text-align:center;scroll-snap-align:start}
 .h{font-size:14px;color:var(--soft);font-weight:500;height:20px;line-height:20px}
 .h b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);vertical-align:middle}
 .c{position:relative;border-radius:14px;background:var(--card);border:1px solid var(--edge);overflow:hidden;margin-top:3px}
 .c.n{background:var(--night)}
+.c.now{border:1.5px solid var(--nowe);box-shadow:0 4px 9px var(--nows)}
+.nw{color:var(--ink);font-weight:600}
 .past .c,.past .q{opacity:.45}
 .f{position:absolute;left:0;right:0;bottom:0;background:var(--water);clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)}
 .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:6px 0}
@@ -355,8 +357,8 @@ function col(o, withBar) {
   const pp = o.precipitation_probability, pr = o.precipitation || 0;
   const fill = pp != null ? pp : (pr > 0 ? Math.min(100, 30 + pr * 30) : 0);
   const a = S.rows.filter(r => r[1]).map(r => cell(r[0], o)).join("");
-  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<b></b>' : hr + ' h') + '</div>' +
-    '<div class="c' + (o.is_day === 0 ? ' n' : '') + '" style="height:' + cardHeight() + 'px">' +
+  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
+    '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
     '<div class="face a">' + a + '</div><div class="face b">' + verso(o) + '</div></div></div>';
 }
