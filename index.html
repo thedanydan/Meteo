@@ -13,13 +13,13 @@
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--bg:linear-gradient(180deg,#66779a 0%,#4a5875 40%,#2a3345 75%,#1f2633 100%);--ink:#fff;--soft:rgba(255,255,255,.62);--card:rgba(255,255,255,.13);--edge:rgba(255,255,255,.16);--night:rgba(10,16,28,.42);--water:rgba(125,185,235,.55);--cloud:#cfd6e2;--line:#dfe5ee;--l0:rgba(255,255,255,.16);--cut:#3a4558;--warm:#ffb08a;--cool:#9fd0ff;--glass:rgba(70,84,110,.72);--nowe:rgba(255,255,255,.85);--nows:rgba(0,0,0,.3);--panel:#2b3446;--chip:rgba(255,255,255,.12);--acc:#8fd3ff}
+:root{--bg:linear-gradient(180deg,#66779a 0%,#4a5875 40%,#2a3345 75%,#1f2633 100%);--ink:#fff;--soft:rgba(255,255,255,.62);--card:rgba(255,255,255,.13);--edge:rgba(255,255,255,.16);--night:rgba(10,16,28,.42);--water:rgba(125,185,235,.55);--cloud:#cfd6e2;--line:#dfe5ee;--l0:rgba(255,255,255,.16);--cut:#3a4558;--warm:#ffb08a;--cool:#9fd0ff;--glass:rgba(70,84,110,.72);--nowe:rgba(255,255,255,.85);--nows:rgba(0,0,0,.3);--bok:#9BE6B8;--bwet:#FFC85C;--panel:#2b3446;--chip:rgba(255,255,255,.12);--acc:#8fd3ff}
 body[data-t=sombre]{--bg:linear-gradient(180deg,#1b1e25 0%,#0d0f14 60%,#05060a 100%);--card:rgba(255,255,255,.08);--edge:rgba(255,255,255,.1);--night:rgba(0,0,0,.55);--glass:rgba(40,44,54,.78);--panel:#16191f;--cut:#22262e;--water:rgba(110,165,220,.45)}
 body[data-t=ocean]{--bg:linear-gradient(180deg,#2f63c4 0%,#24499a 45%,#1a3270 80%,#132657 100%);--card:rgba(255,255,255,.14);--night:rgba(8,18,50,.45);--glass:rgba(40,70,150,.75);--panel:#1d3576;--cut:#24448f}
 body[data-t=crepuscule]{--bg:linear-gradient(180deg,#7a5f8f 0%,#5a4775 40%,#382c52 75%,#271f3b 100%);--night:rgba(20,10,35,.45);--glass:rgba(90,70,120,.75);--panel:#3a2e55;--cut:#4a3b66;--water:rgba(150,180,240,.5)}
 body[data-t=foret]{--bg:linear-gradient(180deg,#4f7564 0%,#3a5c4d 40%,#253d33 75%,#1a2b24 100%);--night:rgba(8,20,14,.45);--glass:rgba(55,85,72,.78);--panel:#24392f;--cut:#33503f}
 body[data-t=ciel]{--bg:linear-gradient(180deg,#5aa0e6 0%,#3f84d0 45%,#2f68b2 80%,#25579a 100%);--card:rgba(255,255,255,.18);--edge:rgba(255,255,255,.24);--night:rgba(10,30,70,.4);--glass:rgba(45,100,175,.75);--panel:#2a5ea3;--cut:#3b78c4;--water:rgba(200,230,255,.5)}
-body[data-t=clair]{--bg:linear-gradient(180deg,#f1f4f9 0%,#e5ebf3 60%,#d9e1ec 100%);--ink:#17202c;--soft:#5a6474;--card:rgba(255,255,255,.8);--edge:rgba(20,30,50,.09);--night:#cdd5e2;--water:rgba(60,130,210,.3);--cloud:#9aa7ba;--line:#3d4a5e;--l0:rgba(20,30,50,.08);--cut:#e5ebf3;--warm:#c2410c;--cool:#1d5fb8;--glass:rgba(255,255,255,.82);--panel:#f6f8fb;--chip:rgba(20,30,50,.07);--acc:#2a7de1;--nowe:rgba(20,30,50,.55);--nows:rgba(20,30,50,.18)}
+body[data-t=clair]{--bg:linear-gradient(180deg,#f1f4f9 0%,#e5ebf3 60%,#d9e1ec 100%);--ink:#17202c;--soft:#5a6474;--card:rgba(255,255,255,.8);--edge:rgba(20,30,50,.09);--night:#cdd5e2;--water:rgba(60,130,210,.3);--cloud:#9aa7ba;--line:#3d4a5e;--l0:rgba(20,30,50,.08);--cut:#e5ebf3;--warm:#c2410c;--cool:#1d5fb8;--glass:rgba(255,255,255,.82);--panel:#f6f8fb;--chip:rgba(20,30,50,.07);--acc:#2a7de1;--nowe:rgba(20,30,50,.55);--nows:rgba(20,30,50,.18);--bok:#1E7B4A;--bwet:#B26A00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:#1f2633}
 body{margin:0;min-height:100vh;background:var(--bg);background-attachment:fixed;color:var(--ink);font-family:-apple-system,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 18px) 0 calc(env(safe-area-inset-bottom) + 84px)}
@@ -36,6 +36,8 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .h b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);vertical-align:middle}
 .c{position:relative;border-radius:14px;background:var(--card);border:1px solid var(--edge);overflow:hidden;margin-top:3px}
 .c.n{background:var(--night)}
+.c.wetb{outline:1.5px solid var(--bwet);outline-offset:-1px}
+.bk{height:20px;margin-top:4px;display:flex;align-items:center;justify-content:center}
 .c.now{border:1.5px solid var(--nowe);box-shadow:0 4px 9px var(--nows)}
 .nw{color:var(--ink);font-weight:600}
 .mfl{display:block;width:max-content;margin:4px auto 10px;padding:10px 16px;border-radius:20px;background:var(--chip);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
@@ -213,7 +215,7 @@ const VARS = ["temperature_2m","precipitation","precipitation_probability","weat
 const ORDER = ["meteofrance_seamless","ecmwf_ifs025","best_match",""];
 const ROWS = { temp: ["Température", 22], feel: ["Température ressentie", 16], icon: ["Icône", 27], wind: ["Vent", 18], hum: ["Humidité", 16], uv: ["UV", 16], delta: ["Écart avec la veille", 16] };
 const THEMES = [["ardoise","Ardoise","linear-gradient(#66779a,#2a3345)"],["sombre","Sombre","linear-gradient(#1b1e25,#05060a)"],["ocean","Océan","linear-gradient(#2f63c4,#132657)"],["ciel","Ciel","linear-gradient(#5aa0e6,#25579a)"],["crepuscule","Crépuscule","linear-gradient(#7a5f8f,#271f3b)"],["foret","Forêt","linear-gradient(#4f7564,#1a2b24)"],["clair","Clair","linear-gradient(#f1f4f9,#d9e1ec)"]];
-const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["feel",1],["icon",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"] };
+const DEF = { theme: "ardoise", start: 8, rows: [["temp",1],["feel",1],["icon",1],["wind",1],["hum",0],["uv",0],["delta",0]], day: [1,"long"], minmax: [1,"arrows"], verso: [1,"auto"], bike: [1] };
 let S = Object.assign({}, DEF, BOOT.settings || {});
 if (!BOOT.settings) { try { const l = JSON.parse(localStorage.getItem("meteo-reglages")); if (l) S = Object.assign({}, DEF, l); } catch (e) {} }
 if (!S.rows.some(r => r[0] === "feel")) S.rows.splice(Math.max(0, S.rows.findIndex(r => r[0] === "temp")) + 1, 0, ["feel", 1]);
@@ -259,6 +261,8 @@ const windIc = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="non
 const sunIc = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + sun(12, 12, 4.5) + '</svg>';
 const humIc = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z" fill="none" stroke="#6cb8f5" stroke-width="1.6"/></svg>';
 const noRain = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z" fill="var(--soft)" style="fill:var(--soft)"/><line x1="5" y1="20" x2="19" y2="4" style="stroke:var(--cut)" stroke-width="2.6"/></svg>';
+const bikeIc = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--bok)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9L12 16h3M14 6h3"/></svg>';
+const umbIc = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="var(--bwet)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0z" fill="var(--bwet)"/><path d="M12 12v6a2 2 0 0 1-4 0"/></svg>';
 const fr1 = n => (Math.round(n * 10) / 10).toLocaleString("fr-FR");
 const lvl = mmh => mmh < 0.1 ? 0 : mmh < 2.5 ? 1 : mmh < 7.6 ? 2 : 3;
 const LBL = ["Pas de pluie", "Pluie faible", "Pluie modérée", "Pluie forte"];
@@ -363,10 +367,11 @@ function col(o, withBar) {
   const hr = +o.t.slice(11, 13), now = o.t.slice(0, 13) === ctx.nowKey, past = o.t.slice(0, 13) < ctx.nowKey;
   const pp = o.precipitation_probability, pr = o.precipitation || 0;
   const fill = pp != null ? pp : (pr > 0 ? Math.min(100, 30 + pr * 30) : 0);
-  let oo = o;
+  let oo = o, piafR = null;
   if (withBar) {
     const s0 = Date.parse(o.t + ":00Z") - ctx.off, wc = o.weather_code;
     const pr = window.piafRain ? window.piafRain(s0, s0 + 36e5) : null;
+    piafR = pr;
     const wet = (wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82);
     if (pr != null && pr < 0.2 && wet) oo = Object.assign({}, oo, { weather_code: 3 });
     else if (pr != null && pr >= 0.2 && !wet && wc < 71) oo = Object.assign({}, oo, { weather_code: pr >= 2.5 ? 63 : 61 });
@@ -374,10 +379,13 @@ function col(o, withBar) {
     if (ot != null) oo = Object.assign({}, oo, { temperature_2m: ot });
   }
   const a = S.rows.filter(r => r[1]).map(r => cell(r[0], oo)).join("");
+  const bikeOn = withBar && S.bike[0];
+  const wetB = piafR != null ? piafR >= 0.2 : pp != null ? pp >= 30 : pr >= 0.2;
   return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
-    '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + '" style="height:' + cardHeight() + 'px">' +
+    '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + (bikeOn && wetB ? ' wetb' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
-    '<div class="face a">' + a + '</div><div class="face b">' + verso(oo) + '</div></div></div>';
+    '<div class="face a">' + a + '</div><div class="face b">' + verso(oo) + '</div></div>' +
+    (bikeOn ? '<div class="bk" role="img" aria-label="' + (wetB ? 'Vélo : protection pluie' : 'Vélo : pas besoin de protection') + '">' + (wetB ? umbIc : bikeIc) + '</div>' : '') + '</div>';
 }
 function header(g, idx) {
   const ts = g.h.map(o => o.temperature_2m), lo = Math.round(Math.min(...ts)), hi = Math.round(Math.max(...ts));
@@ -701,6 +709,7 @@ function renderSettings() {
   $("opts").innerHTML =
     line("day", "Nom du jour", sel("sday", S.day[1], [["long", "Lundi 21"], ["short", "Lun. 21"], ["full", "Lundi 21 décembre"]])) +
     line("minmax", "Mini et maxi", 'Mini et maxi ' + sel("smm", S.minmax[1], [["arrows", "↓ ↑"], ["range", "– "]])) +
+    line("bike", "Picto vélo", 'Picto vélo (protection dès 30 %)') +
     line("verso", "Verso", 'Verso ' + sel("sverso", S.verso[1], [["auto", "Auto"], ["rain", "Pluie"], ["gust", "Rafales"], ["hum", "Humidité"], ["uv", "UV"]]));
 }
 function changed() { saveS(); render(); renderSettings(); }
