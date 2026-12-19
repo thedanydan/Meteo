@@ -40,6 +40,35 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .bk{height:20px;margin-top:4px;display:flex;align-items:center;justify-content:center}
 .c.now{border:1.5px solid var(--nowe);box-shadow:0 4px 9px var(--nows)}
 .nw{color:var(--ink);font-weight:600}
+.tb{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 22px;margin:-6px 0 14px}
+.tbd{font-size:14px;color:var(--soft);font-weight:500}
+.seg{display:flex;background:var(--chip);border-radius:18px;padding:3px}
+.seg button{border:0;background:none;color:var(--soft);font:inherit;font-size:14px;font-weight:600;height:32px;padding:0 13px;border-radius:15px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.dd{margin:0 16px 16px;padding:16px 14px 14px;border-radius:20px;background:var(--card);border:1px solid var(--edge)}
+.ddt{margin:0;text-align:center;font-size:16px;color:var(--soft)}
+.tag{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--chip);vertical-align:2px}
+.ddw{margin:2px 0 10px;text-align:center;font-size:20px;font-weight:700}
+.ddm{display:flex;align-items:center;gap:10px}
+.ddl{flex:0 0 42%;display:flex;flex-direction:column;align-items:center;border-right:1px solid var(--edge);padding-right:8px}
+.ic.big{width:84px;height:68px}
+.ddtp{font-size:46px;font-weight:700;line-height:1.05}
+.ddf{font-size:14px;color:var(--soft)}
+.ddr{flex:1;display:flex;flex-direction:column;gap:12px}
+.kv{display:flex;align-items:center;gap:8px}
+.kl{flex:1;font-size:15px;color:var(--soft)}
+.kc{font-size:15px;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.pers{display:flex;gap:6px;margin-top:14px}
+.pers button{flex:1 1 auto;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--edge);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0 10px}
+.pers button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seeh{display:block;margin:12px auto 0;background:none;border:0;color:var(--soft);font:inherit;font-size:14px;font-weight:600;height:32px}
+.dstrip{gap:8px}
+.dc{flex:none;width:calc((100vw - 76px) / 5);min-width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-radius:16px;background:none;border:1px solid transparent;color:var(--ink);font:inherit;scroll-snap-align:start}
+.dc.on{background:var(--card);border-color:var(--edge)}
+.dcn{font-size:14px;font-weight:700;white-space:nowrap}
+.dc .ic{width:34px;height:27px}
+.dct{font-size:14px;color:var(--soft);white-space:nowrap}
+.dct .lo{color:var(--cool)}.dct .hi{color:var(--warm)}
 .mfl{display:block;width:max-content;margin:4px auto 10px;padding:10px 16px;border-radius:20px;background:var(--chip);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
 .past .c,.past .q{opacity:.45}
 .f{position:absolute;left:0;right:0;bottom:0;background:var(--water);clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)}
@@ -224,7 +253,7 @@ const saveS = () => { send({ action: "settings", settings: S }); try { localStor
 
 function url(lat, lon) {
   return "https://api.open-meteo.com/v1/forecast?latitude=" + lat.toFixed(3) + "&longitude=" + lon.toFixed(3) +
-    "&hourly=" + VARS.join(",") + "&models=meteofrance_seamless,ecmwf_ifs025,best_match&minutely_15=precipitation&past_days=1&forecast_days=7&timezone=auto&wind_speed_unit=kmh";
+    "&hourly=" + VARS.join(",") + "&models=meteofrance_seamless,ecmwf_ifs025,best_match&minutely_15=precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_gusts_10m_max&past_days=1&forecast_days=16&timezone=auto&wind_speed_unit=kmh";
 }
 function pick(h, v, i) {
   for (const m of ORDER) { const a = h[m ? v + "_" + m : v]; if (a && a[i] != null) return a[i]; }
@@ -395,13 +424,66 @@ function header(g, idx) {
   return '<div class="hd">' + (S.day[0] ? '<h2>' + esc(dayName(g.d, idx)) + '</h2>' : '') + mm + '</div>';
 }
 
+let view = "hours";
+function todayLabel() { const s = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return s.charAt(0).toUpperCase() + s.slice(1); }
+let selDay = 0, selPer = -1;
+const PERS = [["Nuit", 0, 6], ["Matin", 6, 12], ["Après-midi", 12, 18], ["Soir", 18, 24]];
+const sev = c => c == null ? 0 : c >= 95 ? 9 : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 8 : (c >= 61 && c <= 67) || (c >= 80 && c <= 82) ? 7 : c >= 51 ? 6 : c >= 45 ? 5 : c === 3 ? 4 : c === 2 ? 3 : c === 1 ? 2 : 1;
+const WORDS = c => c == null ? "" : c === 0 ? "Ciel clair" : c === 1 ? "Peu nuageux" : c === 2 ? "Éclaircies" : c === 3 ? "Couvert" : c <= 48 ? "Brouillard" : c <= 57 ? "Bruine" : c <= 67 ? "Pluie" : c <= 77 ? "Neige" : c <= 82 ? "Averses" : c <= 86 ? "Averses de neige" : "Orage";
+function days15() {
+  const dl = data.daily;
+  if (!dl || !dl.time) return '<div class="msg">Prévisions sur 15 jours indisponibles.</div>';
+  const today = ctx.nowIso.slice(0, 10);
+  const ds = dl.time.map((t, i) => ({ t, code: pick(dl, "weather_code", i), hi: pick(dl, "temperature_2m_max", i), lo: pick(dl, "temperature_2m_min", i) }))
+    .filter(d => d.t >= today && d.hi != null && d.lo != null).slice(0, 15);
+  if (!ds.length) return '<div class="msg">Prévisions sur 15 jours indisponibles.</div>';
+  selDay = Math.min(selDay, ds.length - 1);
+  const day = ds[selDay], hrs = (ctx.days.find(g => g.d === day.t) || { h: [] }).h;
+  if (selPer < 0) { const h = +ctx.nowIso.slice(11, 13); selPer = selDay === 0 ? PERS.findIndex(p => h >= p[1] && h < p[2]) : 1; }
+  const inP = hrs.filter(o => { const h = +o.t.slice(11, 13); return h >= PERS[selPer][1] && h < PERS[selPer][2]; });
+  const avg = k => { const v = inP.map(o => o[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const mx = k => { const v = inP.map(o => o[k]).filter(x => x != null); return v.length ? Math.max(...v) : null; };
+  const worst = inP.reduce((a, o) => sev(o.weather_code) > sev(a ? a.weather_code : null) ? o : a, null);
+  const mid = inP[Math.floor(inP.length / 2)] || {};
+  const code = worst ? worst.weather_code : day.code, isDay = PERS[selPer][0] !== "Nuit" && (mid.is_day !== 0 || PERS[selPer][0] === "Après-midi");
+  const tp = avg("temperature_2m"), fl = avg("apparent_temperature"), wind = avg("wind_speed_10m"), pp = mx("precipitation_probability"), uv = mx("uv_index");
+  const dname = new Date(day.t + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const arrowBig = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + (((mid.wind_direction_10m || 0) + 180)) + 'deg)"><path class="ln" d="M12 20V5M6 11l6-6 6 6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const kv = (ico, lab, val, extra) => '<div class="kv">' + ico + '<span class="kl">' + lab + '</span><span class="kc">' + val + '</span>' + (extra || '') + '</div>';
+  const icoWind = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.6" stroke-linecap="round"><path class="ln" d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h8"/></svg>';
+  const icoRain = '<svg width="22" height="22" viewBox="2 2 20 22" aria-hidden="true">' + cloud(-1) + drops(3) + '</svg>';
+  const icoUv = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">' + sun(12, 12, 4.5) + '</svg>';
+  const detail = '<div class="dd"><p class="ddt">' + esc(dname.charAt(0).toUpperCase() + dname.slice(1)) + (selDay >= 7 ? ' <span class="tag">tendance</span>' : '') + '</p><p class="ddw">' + esc(WORDS(code)) + '</p>' +
+    '<div class="ddm"><div class="ddl">' + icon(code, isDay).replace('class="ic"', 'class="ic big"') + '<span class="ddtp">' + (tp != null ? Math.round(tp) + '°' : '–') + '</span><span class="ddf">' + (fl != null ? 'T° ressentie ' + Math.round(fl) + '°' : '') + '</span></div>' +
+    '<div class="ddr">' + kv(icoWind, "Vent", wind != null ? Math.round(wind) + ' km/h' : '–', arrowBig) + kv(icoRain, "Risque", pp != null ? Math.round(pp) + ' %' : '–') + kv(icoUv, "Indice", 'UV ' + (uv != null ? Math.round(uv) : '–')) + '</div></div>' +
+    '<div class="pers">' + PERS.map((p, i) => '<button data-p="' + i + '" class="' + (i === selPer ? 'on' : '') + '" aria-pressed="' + (i === selPer) + '">' + p[0] + '</button>').join("") + '</div>' +
+    (selDay < 7 ? '<button class="seeh" data-go="' + selDay + '">Voir ce jour heure par heure ›</button>' : '') + '</div>';
+  const strip = '<div class="row dstrip">' + ds.map((d, i) => {
+    const nm = new Date(d.t + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
+    return '<button class="dc' + (i === selDay ? ' on' : '') + '" data-d="' + i + '" aria-pressed="' + (i === selDay) + '"><span class="dcn">' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</span>' + icon(d.code ?? 3, true) +
+      '<span class="dct"><b class="lo">' + Math.round(d.lo) + '°</b> | <b class="hi">' + Math.round(d.hi) + '°</b></span></button>';
+  }).join("") + '</div>';
+  return detail + strip + '<p class="info" style="padding:0 22px">Jours 1 à 4 : Météo-France (AROME, ARPEGE). Au-delà : ECMWF, à prendre comme une tendance après 7 jours.</p>';
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-v]");
+  if (b) { view = b.dataset.v; render(); window.scrollTo(0, 0); return; }
+  const d = e.target.closest("[data-d]");
+  if (d) { selDay = +d.dataset.d; selPer = selDay === 0 ? -1 : 1; const x = document.querySelector(".dstrip") ? document.querySelector(".dstrip").scrollLeft : 0; render(); const st = document.querySelector(".dstrip"); if (st) st.scrollLeft = x; return; }
+  const p = e.target.closest("[data-p]");
+  if (p) { selPer = +p.dataset.p; const x = document.querySelector(".dstrip") ? document.querySelector(".dstrip").scrollLeft : 0; render(); const st = document.querySelector(".dstrip"); if (st) st.scrollLeft = x; return; }
+  const g = e.target.closest("[data-go]");
+  if (g) { view = "hours"; render(); const sec = document.querySelectorAll("#app section")[+g.dataset.go]; if (sec) sec.scrollIntoView({ block: "start" }); }
+});
 function render() {
   document.body.dataset.t = S.theme;
   $("city").textContent = place.name;
   $("info").textContent = "Prévisions Météo-France (AROME HD 1,5 km puis ARPEGE), complétées par ECMWF au-delà de 4 jours. Mises à jour à " + new Date(at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + ".";
   ctx = prepare();
   if (!ctx) { $("app").innerHTML = '<div class="msg">Prévisions indisponibles. Vérifie la connexion puis touche Actualiser dans les réglages.</div>'; renderPreview(); return; }
-  $("app").innerHTML = vigBanner() + ctx.days.map((g, idx) => '<section>' + header(g, idx) + '<div class="row">' + g.h.map(o => col(o, true)).join("") + '</div>' + (idx === 0 ? rainHour() : '') + '</section>').join("") + (window.MF_LINK ? '<a class="mfl" href="' + esc(mfUrl()) + '" target="_blank" rel="noopener">Comparer avec Météo-France ↗</a>' : '');
+  const bar = '<div class="tb"><span class="tbd">' + esc(todayLabel()) + '</span><div class="seg" role="group" aria-label="Vue"><button data-v="hours" aria-pressed="' + (view === "hours") + '" class="' + (view === "hours" ? "on" : "") + '">Heures</button><button data-v="days" aria-pressed="' + (view === "days") + '" class="' + (view === "days" ? "on" : "") + '">15 jours</button></div></div>';
+  if (view === "days") { $("app").innerHTML = bar + vigBanner() + days15(); renderPreview(); return; }
+  $("app").innerHTML = bar + vigBanner() + ctx.days.slice(0, 7).map((g, idx) => '<section>' + header(g, idx) + '<div class="row">' + g.h.map(o => col(o, true)).join("") + '</div>' + (idx === 0 ? rainHour() : '') + '</section>').join("") + (window.MF_LINK ? '<a class="mfl" href="' + esc(mfUrl()) + '" target="_blank" rel="noopener">Comparer avec Météo-France ↗</a>' : '');
   document.querySelectorAll("#app .row").forEach((r, i) => {
     const target = r.querySelector(i === 0 ? "[data-now]" : '[data-h="' + S.start + '"]') || r.firstElementChild;
     if (target) r.scrollLeft = target.offsetLeft - r.firstElementChild.offsetLeft;
