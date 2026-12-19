@@ -380,7 +380,8 @@ function col(o, withBar) {
   }
   const a = S.rows.filter(r => r[1]).map(r => cell(r[0], oo)).join("");
   const bikeOn = withBar && S.bike[0];
-  const wetB = piafR != null ? piafR >= 0.2 : pp != null ? pp >= 30 : pr >= 0.2;
+  const wc2 = oo.weather_code, rainIcon = (wc2 >= 51 && wc2 <= 67) || (wc2 >= 80 && wc2 <= 82) || wc2 >= 95;
+  const wetB = piafR != null ? piafR >= 0.2 : rainIcon || pr >= 0.2 || (pp != null && pp >= 30);
   return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
     '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + (bikeOn && wetB ? ' wetb' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
