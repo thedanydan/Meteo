@@ -58,8 +58,9 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .kv{display:flex;align-items:center;gap:8px}
 .kl{flex:1;font-size:15px;color:var(--soft)}
 .kc{font-size:15px;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 8px;white-space:nowrap}
-.pers{display:flex;gap:6px;margin-top:14px}
-.pers button{flex:1 1 auto;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--edge);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0 10px}
+.pers{display:flex;gap:6px;margin-top:14px;justify-content:center}
+.kc .gst{background:#d93a2b;color:#fff;border-radius:6px;padding:2px 6px;margin:-2px -4px}
+.pers button{flex:0 1 auto;min-width:70px;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--edge);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0 10px}
 .pers button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .seeh{display:block;margin:12px auto 0;background:none;border:0;color:var(--soft);font:inherit;font-size:14px;font-weight:600;height:32px}
 .dstrip{gap:8px}
@@ -410,7 +411,7 @@ function col(o, withBar) {
   const a = S.rows.filter(r => r[1]).map(r => cell(r[0], oo)).join("");
   const bikeOn = withBar && S.bike[0];
   const wc2 = oo.weather_code, rainIcon = (wc2 >= 51 && wc2 <= 67) || (wc2 >= 80 && wc2 <= 82) || wc2 >= 95;
-  const wetB = piafR != null ? piafR >= 0.2 : rainIcon || pr >= 0.2 || (pp != null && pp >= 30);
+  const wetB = piafR != null ? piafR >= 0.2 : rainIcon || pr >= 0.2 || (pp != null && pp >= 60);
   return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
     '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + (bikeOn && wetB ? ' wetb' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
@@ -428,6 +429,11 @@ let view = "hours";
 function todayLabel() { const s = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return s.charAt(0).toUpperCase() + s.slice(1); }
 let selDay = 0, selPer = -1;
 const PERS = [["Nuit", 0, 6], ["Matin", 6, 12], ["Après-midi", 12, 18], ["Soir", 18, 24]];
+function modeCode(hs) {
+  const n = {}; hs.forEach(o => { if (o.weather_code != null) n[o.weather_code] = (n[o.weather_code] || 0) + 1; });
+  let best = null; for (const k in n) { const c = +k; if (best == null || n[k] > n[best] || (n[k] === n[best] && sev(c) > sev(best))) best = c; }
+  return best;
+}
 const sev = c => c == null ? 0 : c >= 95 ? 9 : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 8 : (c >= 61 && c <= 67) || (c >= 80 && c <= 82) ? 7 : c >= 51 ? 6 : c >= 45 ? 5 : c === 3 ? 4 : c === 2 ? 3 : c === 1 ? 2 : 1;
 const WORDS = c => c == null ? "" : c === 0 ? "Ciel clair" : c === 1 ? "Peu nuageux" : c === 2 ? "Éclaircies" : c === 3 ? "Couvert" : c <= 48 ? "Brouillard" : c <= 57 ? "Bruine" : c <= 67 ? "Pluie" : c <= 77 ? "Neige" : c <= 82 ? "Averses" : c <= 86 ? "Averses de neige" : "Orage";
 function days15() {
@@ -439,14 +445,16 @@ function days15() {
   if (!ds.length) return '<div class="msg">Prévisions sur 15 jours indisponibles.</div>';
   selDay = Math.min(selDay, ds.length - 1);
   const day = ds[selDay], hrs = (ctx.days.find(g => g.d === day.t) || { h: [] }).h;
-  if (selPer < 0) { const h = +ctx.nowIso.slice(11, 13); selPer = selDay === 0 ? PERS.findIndex(p => h >= p[1] && h < p[2]) : 1; }
-  const inP = hrs.filter(o => { const h = +o.t.slice(11, 13); return h >= PERS[selPer][1] && h < PERS[selPer][2]; });
+  const nowH = +ctx.nowIso.slice(11, 13);
+  const avail = PERS.map((p, i) => i).filter(i => selDay > 0 || PERS[i][2] - nowH > 1);
+  if (!avail.length) avail.push(3);
+  if (selPer < 0 || !avail.includes(selPer)) selPer = selDay === 0 ? avail[0] : 1;
+  const inP = hrs.filter(o => { const h = +o.t.slice(11, 13); return h >= PERS[selPer][1] && h < PERS[selPer][2] && (selDay > 0 || h >= nowH); });
   const avg = k => { const v = inP.map(o => o[k]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const mx = k => { const v = inP.map(o => o[k]).filter(x => x != null); return v.length ? Math.max(...v) : null; };
-  const worst = inP.reduce((a, o) => sev(o.weather_code) > sev(a ? a.weather_code : null) ? o : a, null);
   const mid = inP[Math.floor(inP.length / 2)] || {};
-  const code = worst ? worst.weather_code : day.code, isDay = PERS[selPer][0] !== "Nuit" && (mid.is_day !== 0 || PERS[selPer][0] === "Après-midi");
-  const tp = avg("temperature_2m"), fl = avg("apparent_temperature"), wind = avg("wind_speed_10m"), pp = mx("precipitation_probability"), uv = mx("uv_index");
+  const code = modeCode(inP) ?? day.code, isDay = PERS[selPer][0] !== "Nuit" && (mid.is_day !== 0 || PERS[selPer][0] === "Après-midi");
+  const tp = avg("temperature_2m"), fl = avg("apparent_temperature"), wind = avg("wind_speed_10m"), pp = mx("precipitation_probability"), uv = mx("uv_index"), gu = mx("wind_gusts_10m");
   const dname = new Date(day.t + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const arrowBig = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + (((mid.wind_direction_10m || 0) + 180)) + 'deg)"><path class="ln" d="M12 20V5M6 11l6-6 6 6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const kv = (ico, lab, val, extra) => '<div class="kv">' + ico + '<span class="kl">' + lab + '</span><span class="kc">' + val + '</span>' + (extra || '') + '</div>';
@@ -455,12 +463,12 @@ function days15() {
   const icoUv = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">' + sun(12, 12, 4.5) + '</svg>';
   const detail = '<div class="dd"><p class="ddt">' + esc(dname.charAt(0).toUpperCase() + dname.slice(1)) + (selDay >= 7 ? ' <span class="tag">tendance</span>' : '') + '</p><p class="ddw">' + esc(WORDS(code)) + '</p>' +
     '<div class="ddm"><div class="ddl">' + icon(code, isDay).replace('class="ic"', 'class="ic big"') + '<span class="ddtp">' + (tp != null ? Math.round(tp) + '°' : '–') + '</span><span class="ddf">' + (fl != null ? 'T° ressentie ' + Math.round(fl) + '°' : '') + '</span></div>' +
-    '<div class="ddr">' + kv(icoWind, "Vent", wind != null ? Math.round(wind) + ' km/h' : '–', arrowBig) + kv(icoRain, "Risque", pp != null ? Math.round(pp) + ' %' : '–') + kv(icoUv, "Indice", 'UV ' + (uv != null ? Math.round(uv) : '–')) + '</div></div>' +
-    '<div class="pers">' + PERS.map((p, i) => '<button data-p="' + i + '" class="' + (i === selPer ? 'on' : '') + '" aria-pressed="' + (i === selPer) + '">' + p[0] + '</button>').join("") + '</div>' +
+    '<div class="ddr">' + kv(icoWind, "Vent", wind != null ? Math.round(wind) + ' km/h' : '–', arrowBig) + kv(icoRain, "Risque", pp != null ? Math.round(pp) + ' %' : '–') + (gu != null && gu >= 40 ? kv(icoWind, "Rafales", '<span class="' + (gu >= 50 ? 'gst' : '') + '">' + Math.round(gu) + ' km/h</span>') : kv(icoUv, "Indice", 'UV ' + (uv != null ? Math.round(uv) : '–'))) + '</div></div>' +
+    '<div class="pers">' + PERS.map((p, i) => !avail.includes(i) ? '' : '<button data-p="' + i + '" class="' + (i === selPer ? 'on' : '') + '" aria-pressed="' + (i === selPer) + '">' + p[0] + '</button>').join("") + '</div>' +
     (selDay < 7 ? '<button class="seeh" data-go="' + selDay + '">Voir ce jour heure par heure ›</button>' : '') + '</div>';
   const strip = '<div class="row dstrip">' + ds.map((d, i) => {
     const nm = new Date(d.t + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
-    return '<button class="dc' + (i === selDay ? ' on' : '') + '" data-d="' + i + '" aria-pressed="' + (i === selDay) + '"><span class="dcn">' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</span>' + icon(d.code ?? 3, true) +
+    return '<button class="dc' + (i === selDay ? ' on' : '') + '" data-d="' + i + '" aria-pressed="' + (i === selDay) + '"><span class="dcn">' + esc(nm.charAt(0).toUpperCase() + nm.slice(1)) + '</span>' + icon(modeCode(((ctx.days.find(g => g.d === d.t) || { h: [] }).h).filter(o => { const h = +o.t.slice(11, 13); return h >= 7 && h <= 19; })) ?? d.code ?? 3, true) +
       '<span class="dct"><b class="lo">' + Math.round(d.lo) + '°</b> | <b class="hi">' + Math.round(d.hi) + '°</b></span></button>';
   }).join("") + '</div>';
   return detail + strip + '<p class="info" style="padding:0 22px">Jours 1 à 4 : Météo-France (AROME, ARPEGE). Au-delà : ECMWF, à prendre comme une tendance après 7 jours.</p>';
