@@ -869,7 +869,7 @@ $("rf").onclick = async () => {
   const b = $("rf");
   if (b.classList.contains("spin")) return;
   b.classList.add("spin");
-  try { await load(); if (window.extraRefresh) await window.extraRefresh(); } finally { b.classList.remove("spin"); }
+  try { if (window.refreshAll) await window.refreshAll(true); else { await load(); if (window.extraRefresh) await window.extraRefresh(); } } finally { b.classList.remove("spin"); }
 };
 sheet.onclick = e => { if (e.target === sheet) closeSheet(); };
 $("refresh").onclick = () => { closeSheet(); load(); };
@@ -911,7 +911,58 @@ async function init() {
   lastLoad = Date.now();
   await load();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastLoad > 15 * 60000) { lastLoad = Date.now(); load(); } });
+const distKm = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371; };
+let busy = false;
+async function refreshAll(force) {
+  if (busy) return; busy = true;
+  try {
+    let moved = false;
+    if (LS.get("meteo-lieu", { mode: "gps" }).mode !== "city") {
+      const p = await locate();
+      if (p && (!place || !place.lat || distKm(place, p) > 1 || place.name !== p.name)) { place = p; moved = true; }
+    }
+    if (force || moved || Date.now() - lastLoad > 15 * 60000) {
+      lastLoad = Date.now();
+      await load();
+      if (window.extraRefresh) window.extraRefresh();
+    }
+  } finally { busy = false; }
+}
+window.refreshAll = refreshAll;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAll(false); });
+window.addEventListener("pageshow", e => { if (e.persisted) refreshAll(false); });
+/* tirer vers le bas pour actualiser */
+(() => {
+  const ind = document.createElement("div");
+  ind.id = "ptr";
+  ind.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>';
+  document.body.appendChild(ind);
+  const st = document.createElement("style");
+  st.textContent = '#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);width:40px;height:40px;margin-left:-20px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;transform:translateY(-50px);transition:opacity .2s;z-index:50;pointer-events:none}#ptr.spin svg{animation:ptrs .8s linear infinite}@keyframes ptrs{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);
+  let y0 = null, d = 0;
+  const open = () => document.querySelector("#sheet.on, #kd.on");
+  addEventListener("touchstart", e => { y0 = (window.scrollY <= 0 && !open() && e.touches.length === 1) ? e.touches[0].clientY : null; d = 0; }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (y0 == null) return;
+    d = Math.max(0, e.touches[0].clientY - y0);
+    if (window.scrollY > 0) { y0 = null; d = 0; }
+    const k = Math.min(d, 110);
+    ind.style.opacity = Math.min(1, k / 70);
+    ind.style.transform = 'translateY(' + (k * 0.6 - 50) + 'px) rotate(' + (k * 3) + 'deg)';
+  }, { passive: true });
+  addEventListener("touchend", async () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (d >= 80) {
+      ind.classList.add("spin");
+      ind.style.transform = 'translateY(16px)';
+      try { await refreshAll(true); } catch (e) {}
+      ind.classList.remove("spin");
+    }
+    ind.style.opacity = 0; ind.style.transform = 'translateY(-50px)'; d = 0;
+  });
+})();
 init();
 }
 </script>
