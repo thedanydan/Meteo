@@ -59,6 +59,17 @@ h2{margin:0;font-size:23px;font-weight:700;letter-spacing:-.2px}
 .kl{flex:1;font-size:15px;color:var(--soft)}
 .kc{font-size:15px;font-weight:700;background:var(--chip);border-radius:8px;padding:4px 8px;white-space:nowrap}
 .rp{display:inline-flex;align-items:center;gap:3px}.rp svg{opacity:.75}.rp.w{color:#8fd0ff;font-weight:700}
+#pop{position:fixed;z-index:60;width:min(300px,calc(100vw - 20px));padding:12px 14px 10px;border-radius:18px;background:var(--panel);border:1px solid var(--edge);box-shadow:0 12px 30px rgba(0,0,0,.35);color:var(--ink);animation:popin .16s ease-out}
+@keyframes popin{from{opacity:0;transform:scale(.96)}}
+#pop .pt{margin:0 0 8px;font-size:13px;color:var(--soft);font-weight:600}
+#pop .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+#pop .pc{display:flex;align-items:center;gap:8px}
+#pop .pc .ic{width:20px;height:20px;flex:none}
+#pop .pc b{font-size:17px;font-weight:700;white-space:nowrap}
+#pop .pc small{font-size:12px;font-weight:500;margin-left:2px;color:var(--soft)}
+#pop .pa{position:absolute;bottom:-8px;width:16px;height:16px;background:var(--panel);border-right:1px solid var(--edge);border-bottom:1px solid var(--edge);transform:rotate(45deg);border-radius:0 0 4px 0}
+#pop.below .pa{bottom:auto;top:-8px;transform:rotate(225deg)}
+.c.sel{border-color:var(--ink)}
 .pers{display:flex;gap:6px;margin-top:14px;justify-content:center}
 .kc .gst{background:#d93a2b;color:#fff;border-radius:6px;padding:2px 6px;margin:-2px -4px}
 .pers button{flex:0 1 auto;min-width:70px;white-space:nowrap;height:38px;border-radius:19px;border:1.5px solid var(--edge);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:0 10px}
@@ -415,7 +426,8 @@ function col(o, withBar) {
   const bikeOn = withBar && S.bike[0];
   const wc2 = oo.weather_code, rainIcon = (wc2 >= 51 && wc2 <= 67) || (wc2 >= 80 && wc2 <= 82) || wc2 >= 95;
   const wetB = piafR != null ? piafR >= 0.2 : rainIcon || pr >= 0.2 || (pp != null && pp >= 40);
-  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
+  if (withBar) (window.__oo = window.__oo || {})[o.t] = oo;
+  return '<div class="col' + (past && withBar ? ' past' : '') + '"' + (now ? ' data-now' : '') + ' data-h="' + hr + '" data-t="' + o.t + '"><div class="h">' + (now && withBar ? '<span class="nw">Maint.</span>' : hr + ' h') + '</div>' +
     '<div class="c' + (o.is_day === 0 ? ' n' : '') + (now && withBar ? ' now' : '') + (bikeOn && wetB ? ' wetb' : '') + '" style="height:' + cardHeight() + 'px">' +
     (fill > 0 ? '<div class="f" style="height:' + (8 + fill * 0.32).toFixed(0) + '%"></div>' : '') +
     '<div class="face a">' + a + '</div><div class="face b">' + verso(oo) + '</div></div>' +
@@ -509,10 +521,55 @@ function renderPreview() {
   $("pv").innerHTML = '<section style="margin:0">' + header(g, 2) + '<div class="row">' + hs.map(o => col(o, false)).join("") + '</div></section>';
 }
 
+const walkIc = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle class="ln" cx="13" cy="4.5" r="1.8"/><path class="ln" d="M10 21l2-6 3 3v3M12 15l1-5 3 3 3 1M13 10l-4 1-2 4"/></svg>';
+const histIc = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="ln" d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6M4 4v4.6h4.6M12 8v4.5l3 2"/></svg>';
+const umbPop = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="ln" d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 1-4 0"/></svg>';
+let popT = null, popAt = 0;
+const popScroll = () => { if (popT && Date.now() - popAt > 600) closePop(); };
+function closePop() { const p = $("pop"); if (p) p.remove(); popT = null; document.querySelectorAll("#app .c.sel").forEach(x => x.classList.remove("sel")); }
+function openPop(card, t) {
+  closePop();
+  const o = (window.__oo || {})[t]; if (!o) return;
+  popT = t; popAt = Date.now(); card.classList.add("sel");
+  const prev = new Date(Date.parse(t + ":00Z") - 864e5).toISOString().slice(0, 16), y = ctx.tmap[prev];
+  const d = y != null && o.temperature_2m != null ? Math.round(o.temperature_2m - y) : null;
+  const n = (v, u, f) => v == null ? '–' : (f ? f(v) : Math.round(v)) + (u ? '<small>' + u + '</small>' : '');
+  const dir = o.wind_direction_10m;
+  const arr = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ((dir || 0) + 180) + 'deg)"><path class="ln" d="M12 20V5M6 11l6-6 6 6" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const cell = (ic, v, lab) => '<div class="pc" aria-label="' + lab + '">' + ic + '<b>' + v + '</b></div>';
+  const hr = +t.slice(11, 13), day = new Date(t.slice(0, 10) + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", timeZone: "UTC" });
+  const el = document.createElement("div");
+  el.id = "pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Détail de " + hr + " h");
+  el.innerHTML = '<p class="pt">' + esc(day.charAt(0).toUpperCase() + day.slice(1)) + ' · ' + hr + ' h</p><div class="pg">' +
+    cell(umbPop, n(o.precipitation_probability, '%'), 'Risque de pluie') +
+    cell(dropIc, n(o.precipitation, 'mm', v => fr1(v)), 'Pluie') +
+    cell(arr, n(o.wind_speed_10m, 'km/h'), 'Vent moyen') +
+    cell(windIc, n(o.wind_gusts_10m, 'km/h'), 'Rafales') +
+    cell(humIc, n(o.relative_humidity_2m, '%'), 'Humidité') +
+    cell(sunIc, 'UV ' + (o.uv_index != null ? Math.round(o.uv_index) : '–'), 'Indice UV') +
+    cell(walkIc, n(o.apparent_temperature, '°'), 'Température ressentie') +
+    cell(histIc, d == null ? '–' : (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + '°', 'Écart avec la veille') +
+    '</div><i class="pa"></i>';
+  document.body.appendChild(el);
+  const r = card.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth;
+  let left = Math.max(10, Math.min(vw - w - 10, r.left + r.width / 2 - w / 2));
+  let top = r.top - h - 10, below = false;
+  if (top < 60) { top = r.bottom + 10; below = true; }
+  el.style.left = left + "px"; el.style.top = top + "px";
+  el.classList.toggle("below", below);
+  el.querySelector(".pa").style.left = (r.left + r.width / 2 - left - 8) + "px";
+}
 document.addEventListener("click", e => {
   const c = e.target.closest("#app .c");
-  if (c && S.verso[0]) c.closest("section").classList.toggle("alt");
+  if (c && S.verso[0]) {
+    const t = c.closest(".col").dataset.t;
+    if (popT === t) closePop(); else openPop(c, t);
+    return;
+  }
+  if (!e.target.closest("#pop")) closePop();
 });
+addEventListener("scroll", popScroll, { passive: true });
+document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("row")) popScroll(); }, { capture: true, passive: true });
 
 async function load() {
   if (!data) $("app").innerHTML = '<div class="msg">Chargement des prévisions…</div>';
@@ -803,8 +860,8 @@ function renderSettings() {
   $("opts").innerHTML =
     line("day", "Nom du jour", sel("sday", S.day[1], [["long", "Lundi 21"], ["short", "Lun. 21"], ["full", "Lundi 21 décembre"]])) +
     line("minmax", "Mini et maxi", 'Mini et maxi ' + sel("smm", S.minmax[1], [["arrows", "↓ ↑"], ["range", "– "]])) +
-    line("bike", "Picto vélo", 'Picto vélo (protection dès 30 %)') +
-    line("verso", "Verso", 'Verso ' + sel("sverso", S.verso[1], [["auto", "Auto"], ["rain", "Pluie"], ["gust", "Rafales"], ["hum", "Humidité"], ["uv", "UV"]]));
+    line("bike", "Picto vélo", 'Picto vélo (protection dès 40 %)') +
+    line("verso", "Détail au toucher", 'Détail au toucher');
 }
 function changed() { saveS(); render(); renderSettings(); }
 
